@@ -4,7 +4,7 @@ An interactive Bokeh web application for visualizing US import data by country a
 
 ## Live Demo
 
-The application is deployed on Heroku: [us-imports-hs2.herokuapp.com](https://us-imports-hs2.herokuapp.com/)
+The application is deployed on Heroku and embedded at [tradewartracker.com/us-trade.html](https://www.tradewartracker.com/us-trade.html).
 
 ## Project Overview
 
@@ -15,6 +15,7 @@ This repository contains tools for:
 • Displaying interactive visualizations with Bokeh  
 • Tracking import values, tariff revenue, and implied tariff rates  
 • Deploying the application to Heroku  
+• Mining each monthly data update for tweet-ready facts and trends (see [Insight Mining](#insight-mining))  
 
 ## Technology Stack
 
@@ -49,6 +50,8 @@ us-imports-hs2/
 │   ├── top30-HS2-imports.parquet    # Main processed dataset
 │   ├── imports/                     # Monthly import data files
 └── README.md                        # This file
+
+../trade-miner/                      # shared insight miner (see Insight Mining)
 ```
 
 ## Setup and Installation
@@ -236,6 +239,33 @@ To update the deployed application with new data:
    git commit -m "Update data for [Month Year]"
    git push heroku main
    ```
+
+This is the monthly workflow the recent commit history reflects (`Feb data update`,
+`March update`, …). The insight miner below is an optional, separate step run
+against the same freshly-updated parquet — it does not touch the app or the deploy.
+
+## Insight Mining
+
+Mining each monthly data update for **tweet-ready facts and trends** is handled by
+a shared, standalone tool that lives **above** this repo at `../trade-miner/`, so
+the same logic serves all the Trade War Tracker apps (imports, exports, tariffs,
+AI trade) and its dependencies stay out of this app's Heroku slug. It reads this
+repo's parquet **read-only** — it does not touch the app or the deploy.
+
+After running the data pipeline above, generate this dataset's draft from the
+`trade-miner` folder:
+
+```bash
+cd ../trade-miner
+python -m miner.run --config imports_hs2    # this app
+python -m miner.run --config exports_hs2    # a sibling app
+```
+
+Output lands in `../trade-miner/output/<dataset>/<YYYY-MM>/` (`report.md` with a
+Top-10-facts + 5-supplemental review, `insights.json`, and site-style chart PNGs).
+Narration is **stats-only** (deterministic templates, no API key). See
+`../trade-miner/README.md` and `../trade-miner/miner/README.md` for the editorial
+rules, chart rules, and the config-per-dataset design.
 
 ## Data Details
 
